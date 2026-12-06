@@ -1,131 +1,158 @@
-# Advanced Synchronous FIFO Verification System
+# Advanced Synchronous FIFO — Digital Design & Verification Lab
 
-## 📌 Project Overview
+A fresh, interactive Python desktop project for demonstrating a parameterized synchronous FIFO. The interface focuses on the digital-design concepts that were missing from the earlier test-runner UI: input signals, a simulated clock edge, the memory array, read/write pointers, occupancy, DATA_OUT, and live FULL/EMPTY/OVERFLOW/UNDERFLOW indicators.
 
-The **Advanced Synchronous FIFO Verification System** is a Python-based project designed to simulate and verify the functionality of a Synchronous FIFO (First In First Out) architecture.
+> **Important academic scope:** This deliverable is a Python behavioral FIFO model and verification environment. It is not synthesizable Verilog/SystemVerilog RTL, does not generate an FPGA bitstream, and does not execute native SystemVerilog Assertions (SVA). It provides Python assertion-style invariant checks and an independent reference-queue scoreboard. Do not describe Python-model results as FPGA or silicon measurements.
 
-The project focuses on validating FIFO read and write operations, handling boundary conditions, performing randomized testing, and analyzing system performance through different verification techniques.
-
-## 🎯 Project Objectives
-
-- Understand the working of Synchronous FIFO architecture.
-- Simulate FIFO read and write operations.
-- Verify Full and Empty flag conditions.
-- Detect Overflow and Underflow conditions.
-- Perform randomized and parameterized testing.
-- Evaluate functional coverage and performance.
-
-## 🚀 Key Features
-
-- FIFO Read and Write Operations
-- Reset Functionality
-- Full and Empty Flag Verification
-- Overflow and Underflow Detection
-- Randomized Verification
-- Parameterized Testing
-- Stress Testing
-- Corner-Case Verification
-- Performance Analysis
-- CSV-Based Verification Reports
-
-## 🛠️ Technologies Used
-
-- Python
-- VS Code
-- CSV
-- Power BI (for visualization, if applicable)
-
-## 🧪 Verification Methodology
-
-The system includes multiple verification modules:
-
-| Verification Module | Purpose |
-|---|---|
-| Basic Testing | Checks basic FIFO operations |
-| Randomized Testing | Tests different random input sequences |
-| Parameterized Testing | Tests different FIFO widths and depths |
-| Stress Testing | Evaluates behavior under repeated operations |
-| Performance Testing | Measures throughput, latency and occupancy |
-| Corner-Case Testing | Checks boundary and exceptional conditions |
-
-## 📊 Verification Results
-
-The project achieved the following results:
-
-| Test Category | Result |
-|---|---|
-| Randomized Verification | 1019/1019 Passed |
-| Parameterized Testing | 4 configurations passed |
-| Stress Testing | 100% Pass Rate |
-| Performance Testing | 5005/5005 Passed |
-| Corner-Case Testing | 23/23 Passed |
-
-### Parameter Configurations
-
-- Width 4, Depth 4
-- Width 8, Depth 8
-- Width 16, Depth 16
-- Width 32, Depth 32
-
-## 📁 Project Structure
+## Folder structure
 
 ```text
-Advanced-Synchronous-FIFO-Verification-System/
+Advanced_FIFO_Digital_Design_Lab/
 │
-├── main.py
-├── project_panel.py
+├── app.py                         # Main Tkinter desktop application
+├── README.md                      # This guide
+├── requirements.txt               # No third-party dependencies
+├── run_project.bat                # Windows app launcher
+├── run_unit_tests.bat             # Windows unit-test launcher
+├── .gitignore
 │
-├── test/
-│   ├── test.py
-│   ├── parameter_test.py
-│   ├── stress_test.py
-│   ├── performance_test.py
-│   └── corner_case_test.py
+├── src/
+│   ├── __init__.py
+│   ├── fifo.py                    # Synchronous FIFO behavioral model
+│   ├── verification.py             # Independent scoreboard + seven suites
+│   └── reporting.py                # CSV and Power BI dataset exports
 │
-├── reports/
-│   ├── fifo_cycle_results.csv
-│   └── fifo_coverage.csv
+├── tests/
+│   ├── __init__.py
+│   └── test_fifo.py                # Automated unit tests
 │
-└── README.md
+└── reports/
+    ├── fifo_master_summary.csv    # Generated after a full campaign
+    ├── power_bi_exports/           # Power BI-ready CSVs
+    └── ...                         # Other generated results
 ```
 
-## ▶️ How to Run the Project
+## Requirements
 
-**Step 1:** Clone the repository.
+- Windows 10/11 recommended.
+- Python 3.10 or newer.
+- Tkinter (normally included with the standard Windows Python installer).
+- VS Code is recommended.
+- Power BI Desktop is optional and is used later to visualize the exported CSV files.
 
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+No third-party Python packages are required. `requirements.txt` is intentionally empty apart from a note.
+
+## Run the desktop application
+
+1. Download and extract the ZIP to a normal folder, such as your Desktop.
+2. Open the extracted `Advanced_FIFO_Digital_Design_Lab` folder in VS Code.
+3. Open the integrated terminal.
+4. Run:
+
+```powershell
+python app.py
 ```
 
-**Step 2:** Navigate to the project directory.
+On Windows, you can also double-click `run_project.bat`.
 
-```bash
-cd Advanced-Synchronous-FIFO-Verification-System
+If `python` launches an older installation, use the Python executable that has Tkinter installed, for example:
+
+```powershell
+& "C:/Users/YOUR_USER/AppData/Local/Programs/Python/Python314/python.exe" app.py
 ```
 
-**Step 3:** Run the main verification program.
+## Use the FIFO Simulator tab
 
-```bash
-python main.py
+The default configuration is an 8-bit FIFO with 8 storage locations.
+
+1. Select DATA WIDTH (4, 8, 16 or 32 bits) and enter a FIFO DEPTH between 1 and 64.
+2. Click **APPLY CONFIGURATION / RESET** to create a fresh FIFO with those parameters.
+3. Enter DATA_IN as decimal (e.g. `25`) or hexadecimal (e.g. `0x19`).
+4. Assert WR_EN and/or RD_EN using the input checkboxes.
+5. Click **APPLY RISING CLOCK EDGE** to apply one simulated active edge.
+6. Use **WRITE ONE EDGE** or **READ ONE EDGE** for single-operation demonstrations.
+7. Assert RESET and apply a clock edge, or use **SYNCHRONOUS RESET** for a reset edge.
+8. Watch the memory array, RP/WP markers, COUNT, DATA_OUT and flags update.
+9. The clock history records each manual operation. Use **EXPORT MANUAL SIMULATION TRACE** on the reports tab to save it as CSV.
+
+### Simultaneous-operation policy
+
+Acceptance is evaluated from the state immediately before the simulated edge:
+
+- **EMPTY + simultaneous read/write:** write accepted; read rejected; UNDERFLOW event asserted.
+- **FULL + simultaneous read/write:** read accepted; write rejected; OVERFLOW event asserted.
+- **Partially occupied + simultaneous read/write:** both accepted.
+- **RESET asserted:** reset has priority; neither read nor write is accepted.
+
+A GUI clock-edge action represents one simulated rising edge. The application does not model analog timing, a falling edge, metastability or setup/hold timing.
+
+## Verification Lab
+
+Open the **VERIFICATION LAB** tab and click **RUN ALL 7 VERIFICATION SUITES**. You can also select and run one suite. The run executes in a background thread so the window remains responsive.
+
+The seven suites are:
+
+1. Basic FIFO testing — reset, FIFO order, full, empty, overflow and underflow.
+2. Assertion-style verification — count range, flag consistency, pointer bounds, memory occupancy and scoreboard checks.
+3. Randomized verification — seeded randomized traffic with directed coverage scenarios.
+4. Parameterized verification — width/depth combinations including a non-power-of-two depth and depth one.
+5. Multi-seed stress testing — ten deterministic seeds, random operations and reset during non-empty operation.
+6. Performance analysis — write-heavy, read-heavy, balanced, burst and random workloads; occupancy, throughput and read residence latency.
+7. Corner-case verification — simultaneous requests, reset priority, full/empty boundaries and depth-one behavior.
+
+The reference scoreboard calculates expected acceptance using its own queue occupancy. It does not use the FIFO model's FULL or EMPTY flags to decide what the expected result should be.
+
+Functional coverage is a measure of the selected scenarios exercised by the tests. It is not code coverage and is not proof of correctness by itself.
+
+## Performance & Reports tab
+
+After a full verification campaign, the application displays performance metrics and the generated report list. Use:
+
+- **OPEN REPORTS FOLDER** to inspect all CSVs.
+- **OPEN POWER BI EXPORTS** to open the flat import folder.
+- **EXPORT MANUAL SIMULATION TRACE** to export the operations performed manually in the simulator.
+
+Key Power BI export files include:
+
+- `dashboard_kpis.csv`
+- `suite_summary.csv`
+- `all_cycle_trace.csv`
+- `randomized_cycle_data.csv`
+- `functional_coverage.csv`
+- `parameter_results.csv`
+- `stress_results.csv`
+- `performance_summary.csv`
+- `performance_trace.csv`
+- `corner_case_results.csv`
+- `data_dictionary.csv`
+
+In Power BI Desktop, use **Home → Get data → Text/CSV** and import the datasets from `reports/power_bi_exports/`.
+
+Throughput is accepted operations per simulated cycle. Read latency is measured in simulated cycles from acceptance of a write until acceptance of the corresponding read. These are behavioral-model measurements, not FPGA frequency, silicon timing or physical throughput.
+
+## Run unit tests
+
+In the project terminal:
+
+```powershell
+python -m unittest discover -s tests -v
 ```
 
-**Note:** Install any required dependencies before running the project.
+Or double-click `run_unit_tests.bat`.
 
-## 📈 Learning Outcomes
+## Key concepts for the viva
 
-- Understanding Synchronous FIFO architecture.
-- Learning memory management and pointer operations.
-- Understanding digital verification concepts.
-- Implementing randomized and parameterized testing.
-- Analyzing functional coverage and performance metrics.
-- Developing Python-based verification solutions.
+- FIFO means First In, First Out.
+- The write pointer identifies the next location for an accepted write.
+- The read pointer identifies the oldest stored item.
+- COUNT is the number of occupied entries.
+- FULL is true when COUNT equals DEPTH.
+- EMPTY is true when COUNT is zero.
+- OVERFLOW and UNDERFLOW are event indicators for rejected requests on the most recent edge.
+- The scoreboard is an independent reference queue that checks data order and expected acceptance.
+- A synchronous reset clears storage state, pointers, count, flags and DATA_OUT.
+- Pointer movement wraps around the configured depth, including non-power-of-two depths.
 
-## 👩‍💻 Author
+## Limitations and future extension
 
-**Ashwini S. Divekar**
-
-Electronics Engineering | VLSI Design and Technology
-
-## ⭐ Acknowledgement
-
-This project was developed as part of my final-year academic project to strengthen my knowledge of digital design, FIFO architecture, and verification methodologies.
+This project demonstrates FIFO behavior, verification strategy, test automation, data reporting and interactive visualization. It cannot establish RTL synthesizability, timing closure, setup/hold margins, metastability behavior, FPGA resource usage, power consumption or physical hardware performance. A hardware-oriented extension would implement the same interface in synthesizable SystemVerilog, run it in an HDL simulator, add native SVA, and compare RTL traces against this Python reference model.
